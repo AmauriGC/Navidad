@@ -488,3 +488,70 @@ Maceta (establo) → 3 Ramas → 6 Esferas → Guirnalda (enredada en un reno; d
   de la Vitrina también sin Subsurf. Unity: 739 renderers y 17 prefabs sin desfase; partida automática hasta el Final sin errores;
   build Linux rehecho. `vista.py` → `ver_grupo(nombres, archivo)` encuadra raíces vacías (personajes).
   OJO: en lowpoly.py el depsgraph debe ser el de la escena del objeto ("Scene"), no el de la ventana (Vitrina).
+
+## Detallitos (27-nov noche) — ver documentacion/md/en_progreso/MAESTRO_detallitos.md
+- Git: commits directo en `develop`, formato `tipo(alcance): descripción` (documentacion/git/), SIN coautor ni firma.
+  Los archivos del tráiler (Assets/Scripts/Trailer, Herramientas/trailer_*.py, Ventisca.Multiplicador, Juego.cs) son de
+  otra sesión: no tocarlos ni commitearlos.
+- Cara del cascanueces = diseño ORIGINAL + boca corregida (`Blender/cascanueces_cara_v4.py`, `hacer_cara_v4()`; exec modelado +
+  cascanueces_cara_v3 antes; `probar_boca(g)`): cráneo con ventana de boca + hueco Cas_Boca, palanca al ras, bisagra
+  Cas_Mandibula en (0,-0.02,1.255). La v3 (juguete pintado) NO le gustó. Versión destino de todo esto: 1.5.
+  CascanuecesAnimador: `mordidaMax` 12, ojos (1,0,0.02)×1.4. Elfo: `Blender/elfo_cara_v3.py` (`hacer_cara_elfo()`, exec
+  modelado + elfos_variantes antes) pega la cara a la piel real con BVH.
+- Historia nueva (Máquina 7 da cuerda / fabrica la estrella): borrador `documentacion/md/pendientes/MAESTRO_historia.md`,
+  el alumno lo está editando; va ANTES que las fases 2-9 de detallitos.
+
+## Historia v1.5 (27-nov noche) — ver documentacion/md/en_progreso/MAESTRO_historia.md
+- H1 guion aprobado y pasado a `Guion.cs` (etapas 5-6, gritos de cascanueces, descargas, galletas NOCHEBUENA, Jengibre,
+  derrotas por amanecer/sobrecarga, letreros nuevos como constantes). La 3a refacción ahora es FUSIBLE (no "llave").
+- H2a Siete v3 (`Blender/siete_v3.py`, `hacer_siete()`): hijos de Maquina en Props_Taller.glb (no estáticos, ojos/boca/focos/
+  aguja/cables sin sombra). OJO: exportar con la ventana YA en la escena "Scene" (cambiar window.scene y exportar en el MISMO
+  run_python tumbó Blender). Revisar nombres de malla antes de exportar (la de Maquina debe ser "Maquina_v2.001").
+- H2-H4 hechas (28-nov madrugada): ver MAESTRO_historia.md. OJO exportar: quitar la selección de las copias VT_ de la Vitrina
+  (`o.select_set(False, view_layer=Vitrina.view_layers[0])`) o el .glb se lleva nodos sueltos VT_*. Funciones de siete_v3
+  (`plano` = caras planas) se pisan si otro script define el mismo nombre: no reutilizar nombres al hacer exec en cadena.
+  Prueba automática: Play + `Juego.PruebaAutomatica = true` y llamar `ColocarSiguiente()` (las externas se completan solas);
+  para probar de verdad: `Inventario.Tomar(recogible)` + `MaquinaRota/FabricaEstrella.Interactuar(interactor)`.
+
+## Versión 1.5 publicada (28-nov madrugada, sesión autónoma)
+- H6/H8 revisadas (cinemáticas ZAAP, Siete, rayo dorado, cascanueces chiquitos en Repisa_Sur_A, epílogo) y partida automática
+  completa con 0 errores. `CharolaGalletas.Abierta`; el HUD de galletas se esconde en cinemáticas salvo con la charola abierta.
+- Detallitos 2-9 hechos (ver documentacion/md/hechos/MAESTRO_detallitos.md): `GloboCascanueces` + gritos y `cas_arranque`/`paso_cas3-4`
+  (`generar_audio.detallitos()`, semilla 28); `VentiscaBonita` + `_Niebla` en CieloNocturno.shader; `Dificultad.Datos.rastreoAfuera`;
+  `BolaNieve.Estela/Trocitos`; `hielo.hacer_hielo_cristal()`; `Galleta.BrilloParejo` (emisión 0.45 del color base + luz centrada);
+  `UIPausaNavidad.Decorar` (la llama DirectorJuego al armar la pausa); renos: `RenoAnimador` gira la cabeza sobre el eje del cuello
+  (0,0.95,0.3) y `renos.cuello_redondo()` dejó la punta del cuello del cuerpo como cuerpo de revolución alrededor de ese eje.
+- bundleVersion 1.5 / AndroidBundleVersionCode 6. Builds Linux, WebGL (publicada) y APK; Release v1.5 en GitHub. Target = Linux.
+- PlayerPrefs del editor: Dificultad 3, ElfoSecreto 0 (como pidió el alumno), Elfo quedó en 0 (Tilo; el 3 era Jengibre, bloqueado).
+  Las pruebas guardaron medallas de Medio (Plata).
+- v1.6 (28-nov mañana): charola en el teléfono (`CharolaGalletas.SobreBoton` revisa los botones a mano en vez de
+  EventSystem.IsPointerOverGameObject; radio de agarre 12% con el dedo; TOQUE corto sin arrastrar = Girar) y texto HUD de
+  galletas con pivote izquierdo. bundleVersion 1.6 / code 7; Linux, WebGL y APK; Release v1.6.
+- Avisar al alumno en su teléfono: `kdeconnect-cli -d babe2a1a149d40c1a9dfc04f02c1ec75 --ring` y `--ping-msg "texto"`
+  (Quantum Link usa KDE Connect por debajo).
+
+## Versión 1.7 publicada (28-nov noche)
+- Pantalla negra en WebGL/APK: `Construir.PrepararShaders` (cambia de plataforma + GatherShaderFeatures de URP antes del build).
+  Móvil arranca en gráficos Bajos (`Graficos.PresetInicial`, `VersionAjustes` 2 resetea gr_preset una vez). `DirectorJuego.Cortar()`
+  = corte seco del CinemachineBrain (la cámara ya no vuela por fuera del establo al iniciar).
+- OPTIMIZACIÓN DE MODELOS (mismo diseño, ~mitad de triángulos; escena activa ≈1.17M): `Blender/optimizar.py`
+  (`simplificar`, `simplificar_protegiendo(o, ratio, angulo, ("Foco","Ojo","Brillo"))`, `optimizar` → copia _OPT a un lado, `aplicar`),
+  `farolitos_v4.py` (bastón continuo con franja torcida), `luces_pueblo_opt.py`, `galleta_v3.py`. Hechos: Galleta, Pueblo_Luces,
+  Exterior (+Pinos_LOD1), Edificio, Props_Taller (menos Lamparas y Maquina), Renos, Cascanueces, Trineos, CajaSorpresa, Montanas_v2,
+  Elfo (accesorios), Arbol, Pieza_Guirnalda/Rama/Maceta. Respaldos: Library/BlenderBackup/antes_optimizar_glb/, *_antes_optimizar.glb.
+  Exportar siempre con la lista de Library/nodos_glb.json y comparar mallas/nodos/materiales con el respaldo.
+- ZAP que despierta (`Cascanueces.EsperandoChispa` + `Chispazo()`): al tocarle despertar queda quieto/ojos apagados hasta que
+  `DescargaMaquina.RayoACascanueces` le cae en la llave (chispas `DescargaMaquina.Chispas`, `CascanuecesAnimador.Brinco`).
+  Lo manda `DirectorJuego.PresentarCascanueces` (plano abierto → rayo → acercamiento) y la descarga grave en juego. Seguro: 3 s.
+- INTRO ANIMADA (`Assets/Scripts/Juego/DirectorIntro.cs`, partial de DirectorJuego): pueblo apaga ventanas (MPB emissiveFactor),
+  Tilo junto al árbol armado, Siete, Tilo a la bodega (`ElfoController.Guiar`), IntroZaap, cascanueces salen de la caja y tumban
+  el árbol (`CascanuecesAnimador.velocidadFalsa`, agente apagado), Tilo regresa con la TAZA (`Blender/taza.py` → Taza.glb →
+  `Assets/Resources/Taza.prefab` con vapor; `ElfoAnimador.llevaTaza`) y se le cae (charco `Charco_Chocolate`, se queda toda la noche).
+  Subtítulos `Linea.S` (caja de abajo sin nombre). Guion: IntroPolo/Pueblo/Tilo/Regla/Chocolate. `CamaraLibre` elige un ángulo sin
+  muebles en medio (Letrero_4 estorbaba).
+- v1.7 PUBLICADA (28-nov, 22:45): bundleVersion 1.7 / AndroidBundleVersionCode 8. Commits en develop (modelos, cascanueces/zap,
+  intro, graficos, ui, version) y push. Builds Linux, WebGL (gh-pages con Herramientas/publicar_web.sh) y APK (Mobile_Renderer en
+  Forward); UberPost con variantes en WebGL (54) y Android. Release v1.7 en GitHub con el APK. Build target regresado a
+  StandaloneLinux64; PlayerPrefs del editor: Dificultad 3, ElfoSecreto 0. El log real del editor es `Logs/Editor.log`
+  (no ~/.config/unity3d/Editor.log). execute_code regresa success=false al lanzar un build, pero el build sigue: esperar la línea
+  "[Construir] <plataforma>: Succeeded" en el log.
