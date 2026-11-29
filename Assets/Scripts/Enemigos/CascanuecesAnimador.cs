@@ -35,6 +35,7 @@ public class CascanuecesAnimador : MonoBehaviour
         brazoL = Buscar("Cas_BrazoL"); brazoR = Buscar("Cas_BrazoR");
         cuerpo = Buscar("Cas_Cuerpo"); cabeza = Buscar("Cas_Cabeza"); mandibula = Buscar("Cas_Mandibula");
         if (cuerpo) cuerpoPos0 = cuerpo.localPosition;
+        modeloPos0 = transform.localPosition;
 
         // Buscamos el material de los ojos en la cabeza (glTFast guarda la emisión en "emissiveFactor")
         if (cabeza != null)
@@ -64,22 +65,30 @@ public class CascanuecesAnimador : MonoBehaviour
     {
         if (ia == null) return;
         var e = ia.EstadoActual;
-        float vel = agente != null ? agente.velocity.magnitude : 0f;
+        float vel = velocidadFalsa >= 0f ? velocidadFalsa : (agente != null ? agente.velocity.magnitude : 0f);
         float t = Time.time;
 
-        // al despertar: sacudida de 1 segundo
-        if (ia.Despierto && !estabaDespierto) despertarT = t;
-        estabaDespierto = ia.Despierto;
+        // al despertar (cuando le llega el rayo): sacudida de 1 segundo
+        bool despierto = ia.Despierto && !ia.EsperandoChispa;
+        if (despierto && !estabaDespierto) despertarT = t;
+        estabaDespierto = despierto;
+        // brinco del chispazo: parábola de 0.5 s sobre el Modelo (el NavMeshAgent mueve la raíz, no el Modelo)
+        if (brincoT >= 0f)
+        {
+            float b = (t - brincoT) / 0.5f;
+            transform.localPosition = modeloPos0 + Vector3.up * (b < 1f ? 4f * b * (1f - b) * 0.35f : 0f);
+            if (b >= 1f) brincoT = -1f;
+        }
         float sacudida = (despertarT > 0 && t - despertarT < 1f) ? Mathf.Sin((t - despertarT) * 60f) * 8f * (1f - (t - despertarT)) : 0f;
 
-        bool quieto = e == Cascanueces.Estado.Dormido || e == Cascanueces.Estado.Congelado || Juego.EnemigosEnPausa;
+        bool quieto = (e == Cascanueces.Estado.Dormido || e == Cascanueces.Estado.Congelado || Juego.EnemigosEnPausa || ia.EsperandoChispa) && velocidadFalsa < 0f;
         if (quieto)
         {
             Suavizar(piernaL, Quaternion.identity); Suavizar(piernaR, Quaternion.identity);
             Suavizar(brazoL, Quaternion.identity); Suavizar(brazoR, Quaternion.identity);
             Suavizar(cabeza, Quaternion.identity); Suavizar(mandibula, Quaternion.identity);
             if (cuerpo) cuerpo.localRotation = Quaternion.Euler(0f, 0f, sacudida);
-            Ojos(e == Cascanueces.Estado.Congelado || e == Cascanueces.Estado.Dormido ? 0f : Mathf.Max(0.6f, ia.Alerta));   // despierto: ojos encendidos
+            Ojos(e == Cascanueces.Estado.Congelado || e == Cascanueces.Estado.Dormido || ia.EsperandoChispa ? 0f : Mathf.Max(0.6f, ia.Alerta));   // despierto: ojos encendidos
             return;
         }
 
@@ -116,6 +125,13 @@ public class CascanuecesAnimador : MonoBehaviour
         Ojos(e == Cascanueces.Estado.Aturdido ? 0.1f : 0.25f + ia.Alerta * 0.75f);
     }
 
+    float brincoT = -1f; Vector3 modeloPos0;
+    /// <summary>v1.7 (intro): si es >= 0, camina/corre con esta velocidad aunque esté dormido o en pausa
+    /// (el director lo mueve a mano, sin NavMeshAgent).</summary>
+    [HideInInspector] public float velocidadFalsa = -1f;
+    /// <summary>Brinquito de medio segundo (el rayo de Siete le acaba de caer).</summary>
+    public void Brinco() { brincoT = Time.time; }
+
     void Suavizar(Transform tr, Quaternion q) { if (tr) tr.localRotation = Quaternion.Slerp(tr.localRotation, q, 8f * Time.deltaTime); }
 
     /// <summary>Historia 1.5: al final la descarga buena de Siete les quita la cuerda y los ojos se vuelven AZULES
@@ -125,9 +141,14 @@ public class CascanuecesAnimador : MonoBehaviour
     public Color colorOjosBuenos = new Color(0.25f, 0.6f, 1f);
     static readonly int idBase = Shader.PropertyToID("baseColorFactor");
 
+    /// <summary>v1.7 (intro): si es >= 0, los ojos brillan con esta fuerza sin importar el estado
+    /// (los cascanueces chiquitos dentro de la caja "despiertan" con el ZAAP aunque sigan dormidos).</summary>
+    [HideInInspector] public float ojosForzados = -1f;
+
     void Ojos(float k)
     {
         if (matOjos == null) return;
+        if (ojosForzados >= 0f) k = ojosForzados;
         if (ojosBuenos)
         {
             matOjos.SetColor(propEmision, colorOjosBuenos * brilloOjos * 0.9f * parpadeo);

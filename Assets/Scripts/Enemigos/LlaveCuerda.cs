@@ -33,7 +33,8 @@ public class LlaveCuerda : MonoBehaviour
                 case Cascanueces.Estado.Aturdido: objetivo = velocidadPatrulla * 0.3f; break;
                 default: objetivo = velocidadPatrulla; break;
             }
-            if (cas.ConCuerdaExtra) objetivo = velocidadCuerdaExtra;
+            if (cas.EsperandoChispa) objetivo = 0f;
+            else if (cas.ConCuerdaExtra) objetivo = velocidadCuerdaExtra;
             else if (cas.Calmado) objetivo *= 0.5f;
         }
         if (ArbolNavidad.Instancia != null && ArbolNavidad.Instancia.Completo) objetivo = 0f;

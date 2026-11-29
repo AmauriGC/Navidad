@@ -96,7 +96,7 @@ public class DescargaMaquina : MonoBehaviour
                 float d = (c.transform.position - siete).sqrMagnitude;
                 if (d < mejor) { mejor = d; cerca = c; }
             }
-            if (cerca != null && cerca.DespertarYa()) UIAviso.Mensaje("¡La descarga despertó a " + cerca.nombre + " antes de tiempo!", 4f);
+            if (cerca != null && cerca.DespertarYa(true)) StartCoroutine(RayoQueDespierta(cerca));
         }
         foreach (var c in todos)
             if (c.Despierto) { c.DarCuerda(Grave ? 1.35f : 1.15f, Grave ? 8f : 5f); GestorAudio.Efecto3D("cuerda", c.transform.position + Vector3.up, 0.7f); }
@@ -155,6 +155,72 @@ public class DescargaMaquina : MonoBehaviour
         go.transform.position = Punto(pts, alReves ? 0f : 1f, total);
         for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f) { luz.intensity = Mathf.Lerp(12f, 0f, t); yield return null; }
         Destroy(go);
+    }
+
+    // ------------------------------------------------------------------ v1.7: el rayo que despierta a un cascanueces
+    /// <summary>Descarga grave en pleno juego: el rayo termina su camino por los cables y BAJA hasta el cascanueces.</summary>
+    IEnumerator RayoQueDespierta(Cascanueces c)
+    {
+        yield return new WaitForSeconds(duracionRayo);
+        yield return RayoACascanueces(c, colorRayo);
+        if (c != null) { c.Chispazo(); UIAviso.Mensaje("¡La descarga despertó a " + c.nombre + " antes de tiempo!", 4f); }
+    }
+
+    /// <summary>Del punto del techo sobre el árbol (final de los cables) hasta la llave de cuerda del cascanueces:
+    /// viaja por el techo, baja en picada y le cae en la espalda. NO llama a Chispazo (eso lo decide quien lo usa).</summary>
+    public IEnumerator RayoACascanueces(Cascanueces c, Color color, float dur = 0.7f)
+    {
+        if (c == null) yield break;
+        Vector3 desde = camino.Length > 0 ? camino[camino.Length - 1] : transform.position;
+        Vector3 llave = PuntoLlave(c);
+        Vector3 arriba = new Vector3(llave.x, Mathf.Min(desde.y, llave.y + 3.2f), llave.z);
+        Vector3 medio = Vector3.Lerp(desde, arriba, 0.5f) + Vector3.up * 0.3f;
+        yield return RayoEntre(new[] { desde, medio, arriba, llave }, color, dur);
+    }
+
+    /// <summary>Dónde está la llave de cuerda (hijo "Cas_Llave"), o la espalda si no la encuentra.</summary>
+    public static Vector3 PuntoLlave(Cascanueces c)
+    {
+        foreach (var t in c.GetComponentsInChildren<Transform>()) if (t.name == "Cas_Llave") return t.position;
+        return c.transform.position + Vector3.up * 1.2f * c.transform.localScale.y - c.transform.forward * 0.3f;
+    }
+
+    static Material matChispas;
+    /// <summary>Chisporroteo: 40 chispitas que saltan y caen + un flashazo de luz (se borra solo).</summary>
+    public static void Chispas(Vector3 pos, Color color)
+    {
+        var go = new GameObject("Chispas");
+        go.transform.position = pos;
+        var ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var m = ps.main;
+        m.duration = 0.3f; m.loop = false; m.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.6f);
+        m.startSpeed = new ParticleSystem.MinMaxCurve(3f, 7f); m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+        m.startColor = new ParticleSystem.MinMaxGradient(Color.white, color); m.gravityModifier = 1.2f;
+        m.simulationSpace = ParticleSystemSimulationSpace.World; m.stopAction = ParticleSystemStopAction.Destroy;
+        var em = ps.emission; em.rateOverTime = 0f; em.SetBursts(new[] { new ParticleSystem.Burst(0f, 70), new ParticleSystem.Burst(0.12f, 30) });
+        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.08f;
+        var col = ps.colorOverLifetime; col.enabled = true;
+        var g = new Gradient();
+        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(color, 0.5f) },
+                  new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        col.color = g;
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.06f; r.lengthScale = 1f;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        if (matChispas == null && Instancia != null) matChispas = Instancia.materialRayo;
+        if (matChispas != null) r.sharedMaterial = matChispas;
+        ps.Play();
+        var luz = new GameObject("Flash").AddComponent<Light>();
+        luz.transform.SetParent(go.transform, false);
+        luz.type = LightType.Point; luz.color = color; luz.range = 5f; luz.intensity = 14f; luz.shadows = LightShadows.None;
+        if (Instancia != null) Instancia.StartCoroutine(Apagar(luz, 0.45f));
+        GestorAudio.Efecto3D("instalar", pos, 1f);
+    }
+
+    static IEnumerator Apagar(Light l, float dur)
+    {
+        for (float t = 0f; t < 1f && l != null; t += Time.deltaTime / dur) { l.intensity = Mathf.Lerp(14f, 0f, t); yield return null; }
     }
 
     static Vector3 Punto(Vector3[] pts, float t, float total)

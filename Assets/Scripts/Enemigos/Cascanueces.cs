@@ -81,17 +81,45 @@ public class Cascanueces : MonoBehaviour
     void RevisarDespertar()
     {
         if (EstadoActual == Estado.Dormido && ArbolNavidad.Instancia.PiezasColocadas >= despertarConPiezas)
+        {
+            EsperandoChispa = true;          // ya "le tocó", pero sigue quieto hasta que le llegue el rayo de Siete
             CambiarA(Estado.Patrulla);
+        }
     }
 
     public bool Despierto { get { return EstadoActual != Estado.Dormido && EstadoActual != Estado.Congelado; } }
+
+    // ------------------------------------------------------------------ v1.7: el ZAP que lo despierta
+    /// <summary>Le tocó despertar pero el rayo de Siete todavía no le llega: no camina, ojos apagados, llave quieta.
+    /// La cinemática de presentación (o la descarga grave) manda el rayo y llama a Chispazo().</summary>
+    public bool EsperandoChispa { get; private set; }
+    float esperandoDesde = -1f;
+
+    /// <summary>¡Le cae el rayo!: chispas, brinco, se le prenden los ojos y la llave da vueltas rapidísimo.</summary>
+    public void Chispazo()
+    {
+        if (!EsperandoChispa) return;
+        EsperandoChispa = false; esperandoDesde = -1f;
+        Vector3 p = transform.position + Vector3.up;
+        GestorAudio.Efecto3D("despertar", p);
+        GestorAudio.Efecto("susto", 0.55f, 0f);
+        DescargaMaquina.Chispas(transform.position + Vector3.up * 1.3f * transform.localScale.y, DescargaMaquina.Instancia != null ? DescargaMaquina.Instancia.colorRayo : Color.cyan);
+        var anim = GetComponentInChildren<CascanuecesAnimador>();
+        if (anim != null) anim.Brinco();
+        DarCuerda(1.15f, 2.5f);
+        AplicarEstado(EstadoActual);
+    }
 
     // ------------------------------------------------------------------ cambio de estado
     void CambiarA(Estado nuevo)
     {
         // sonidos de cada cambio de estado
         Vector3 p = transform.position + Vector3.up;
-        if (EstadoActual == Estado.Dormido && nuevo == Estado.Patrulla)
+        if (EstadoActual == Estado.Dormido && nuevo == Estado.Patrulla && EsperandoChispa)
+        {
+            // sin sonido todavía: suena cuando le llega el rayo (Chispazo)
+        }
+        else if (EstadoActual == Estado.Dormido && nuevo == Estado.Patrulla)
         {
             GestorAudio.Efecto3D("despertar", p);
             GestorAudio.Efecto("susto", 0.55f, 0f);          // golpe dramático: ¡despertó uno!
@@ -108,6 +136,7 @@ public class Cascanueces : MonoBehaviour
     void AplicarEstado(Estado nuevo)
     {
         if (!agente.isOnNavMesh) return;
+        if (EsperandoChispa) { agente.isStopped = true; agente.ResetPath(); return; }
         switch (nuevo)
         {
             case Estado.Dormido:
@@ -152,6 +181,17 @@ public class Cascanueces : MonoBehaviour
         if (Juego.EnemigosEnPausa || !agente.isOnNavMesh)
         {
             if (agente.isOnNavMesh) agente.isStopped = true;
+            return;
+        }
+        if (EsperandoChispa)
+        {
+            // seguro: si por algo no hubo cinemática que le mande el rayo, despierta solo a los 3 s de juego
+            agente.isStopped = true;
+            if (Juego.Estado == Juego.Modo.Jugando)
+            {
+                if (esperandoDesde < 0f) esperandoDesde = Time.time;
+                else if (Time.time - esperandoDesde > 3f) Chispazo();
+            }
             return;
         }
         if (EstadoActual == Estado.Patrulla || EstadoActual == Estado.Persecucion) agente.isStopped = false;
@@ -349,7 +389,7 @@ public class Cascanueces : MonoBehaviour
         if (agente != null) agente.speed *= d.velocidad;
     }
 
-    public void Congelar() { CambiarA(Estado.Congelado); Alerta = 0f; }
+    public void Congelar() { EsperandoChispa = false; CambiarA(Estado.Congelado); Alerta = 0f; }
 
     // ------------------------------------------------------------------ historia 1.5: la CUERDA que les da Siete
     float factorCuerda = 1f, cuerdaHasta = -1f;
@@ -417,9 +457,10 @@ public class Cascanueces : MonoBehaviour
     }
 
     /// <summary>Descarga GRAVE (Difícil/Imposible): si estaba dormido, despierta antes de tiempo.</summary>
-    public bool DespertarYa()
+    public bool DespertarYa(bool conRayo = false)
     {
         if (EstadoActual != Estado.Dormido) return false;
+        EsperandoChispa = conRayo;      // con rayo: queda quieto hasta que el rayo llegue (DescargaMaquina lo manda)
         CambiarA(Estado.Patrulla);
         return true;
     }
