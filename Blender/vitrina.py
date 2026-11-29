@@ -10,9 +10,10 @@ from mathutils import Vector
 FILAS = [
     ("Personajes", ["Elfo", "Cascanueces", "Reno", "RenoNarizRoja", "Trineo", "TrineoSanta"]),
     ("Arbol y piezas", ["Arbol", "Pieza_Maceta", "Pieza_Rama", "Pieza_Esfera", "Pieza_Guirnalda",
-                        "Pieza_Estrella", "Pieza_Zanahoria", "Regalo"]),
+                        "Pieza_Estrella", "Pieza_EstrellaRota", "Pieza_Zanahoria", "Regalo"]),
+    ("Historia", ["Caja_Lote24", "Charola", "Mesita_Charola"] + ["GalletaForma_%d" % i for i in range(10)]),
     ("Juego", ["CubetaNieve", "MontonNieve", "LetreroPoste", "NotaPared", "TableroCorcho", "Indicador",
-               "Tapete", "BolaNieve", "Galleta", "Refaccion_Engrane", "Refaccion_Resorte", "Refaccion_Llave",
+               "Tapete", "BolaNieve", "Galleta", "Refaccion_Engrane", "Refaccion_Resorte", "Refaccion_Fusible",
                "BloqueHielo", "CajaSorpresa", "Medalla"]),
     ("Taller", ["Mesa_1", "Mesa_2", "Mesa_3", "Repisa_Oeste", "Repisa_Sur_A", "Repisa_Sur_B",
                 "Cajas", "Heno", "Chimenea", "Maquina"]),
