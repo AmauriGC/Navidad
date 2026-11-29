@@ -15,9 +15,26 @@ public static class Construir
 
     static void Hacer(BuildTarget destino, string ruta)
     {
+        PrepararShaders(destino);
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = Escenas(), target = destino, locationPathName = ruta });
         Debug.Log("[Construir] " + destino + ": " + r.summary.result + " (" + r.summary.totalErrors + " errores) -> " + ruta);
         if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
+    }
+
+    /// <summary>URP decide qué variantes de shader quitar con datos que calcula al cambiar de plataforma. Si se
+    /// compila justo después del cambio, a veces usa los datos viejos y quita TODAS las variantes de UberPost
+    /// (post-procesado): la imagen 3D nunca llega a la pantalla y se ve negro (pasó en WebGL v1.5/1.6 y en el
+    /// primer APK). Por eso: cambiar de plataforma primero y recalcular (GatherShaderFeatures) antes del build.</summary>
+    static void PrepararShaders(BuildTarget destino)
+    {
+        if (EditorUserBuildSettings.activeBuildTarget != destino)
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(destino), destino);
+        var tipo = System.Type.GetType("UnityEditor.Rendering.Universal.ShaderBuildPreprocessor, Unity.RenderPipelines.Universal.Editor");
+        var m = tipo != null ? tipo.GetMethod("GatherShaderFeatures", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public, null, System.Type.EmptyTypes, null) : null;
+        if (m != null) m.Invoke(null, null);
+        else Debug.LogWarning("[Construir] No encontré ShaderBuildPreprocessor.GatherShaderFeatures");
+        AssetDatabase.SaveAssets();
+        Debug.Log("[Construir] Shaders preparados para " + destino);
     }
 
     public static void Android() { Hacer(BuildTarget.Android, "Builds/Android/TurnoDeNoche.apk"); }

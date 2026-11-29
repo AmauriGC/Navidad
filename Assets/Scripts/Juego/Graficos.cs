@@ -77,16 +77,28 @@ public static class Graficos
     public static int Preset { get { Cargar(); return preset; } }
     public static Ajustes Actual { get { Cargar(); return actual; } }
 
-    /// <summary>Preset sugerido la primera vez: teléfono o navegador = Medio (de su tabla); computadora = Alto.
-    /// Con la calidad automática, si no va fluido baja sola (ver AutoCalidad).</summary>
+    /// <summary>Preset sugerido la primera vez: teléfono o navegador = Bajo (que arranque fluido; el jugador puede
+    /// subirlo en Pausa > Gráficos); computadora = Alto. Con la calidad automática, si no va fluido baja sola.</summary>
     static int PresetInicial()
     {
-        return EsMovil ? 1 : 2;
+        return EsMovil ? 0 : 2;
     }
+
+    /// <summary>Sube este número cuando cambien los presets por defecto: al abrir una versión nueva, los ajustes
+    /// guardados de la anterior se olvidan una vez (al instalar el APK encima, los PlayerPrefs se conservan y el
+    /// teléfono seguía en "Alto").</summary>
+    const int VersionAjustes = 2;
 
     static void Cargar()
     {
         if (actual != null) return;
+        if (PlayerPrefs.GetInt("gr_version", 0) < VersionAjustes)
+        {
+            PlayerPrefs.DeleteKey("gr_preset");
+            PlayerPrefs.SetInt("gr_auto", 1);
+            PlayerPrefs.SetInt("gr_version", VersionAjustes);
+            PlayerPrefs.Save();
+        }
         preset = PlayerPrefs.GetInt("gr_preset", -1);
         if (preset < 0) preset = PresetInicial();
         actual = preset < Personalizado ? Presets[preset].Copia() : new Ajustes();
@@ -358,13 +370,13 @@ public class LucesCercanas : MonoBehaviour
 }
 
 /// <summary>
-/// Calidad automática "estable": mientras se juega mide los FPS en ventanas de 6 s. Si el promedio queda
+/// Calidad automática "estable": mientras se juega mide los FPS en ventanas de 6 s (3 s en teléfono/navegador). Si el promedio queda
 /// por debajo del mínimo (26 en teléfono/navegador, 30 en computadora) baja un preset y vuelve a medir.
 /// Después de 4 ventanas buenas deja de vigilar. Solo actúa si Graficos.Automatico está prendido.
 /// </summary>
 public class AutoCalidad : MonoBehaviour
 {
-    float tiempo, espera = 4f;
+    float tiempo, espera = 2f;
     int cuadros, buenas;
 
     public void Reiniciar() { tiempo = 0f; cuadros = 0; buenas = 0; espera = 4f; enabled = true; }
@@ -374,7 +386,7 @@ public class AutoCalidad : MonoBehaviour
         if (!Graficos.Automatico || Juego.Estado != Juego.Modo.Jugando) return;
         if (espera > 0f) { espera -= Time.unscaledDeltaTime; return; }   // dejar que se acomode tras un cambio
         tiempo += Time.unscaledDeltaTime; cuadros++;
-        if (tiempo < 6f) return;
+        if (tiempo < (Graficos.EsMovil ? 3f : 6f)) return;
         float fps = cuadros / tiempo;
         tiempo = 0f; cuadros = 0;
         float minimo = Graficos.EsMovil ? 26f : 30f;
