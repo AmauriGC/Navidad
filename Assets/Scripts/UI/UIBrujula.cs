@@ -123,6 +123,7 @@ public class UIBrujula : MonoBehaviour
         NavMeshHit a, b;
         if (!NavMesh.SamplePosition(jugador.position, out a, 2f, NavMesh.AllAreas)) return false;
         if (!NavMesh.SamplePosition(destino, out b, 3.5f, NavMesh.AllAreas)) return false;
+        if (camino == null) camino = new NavMeshPath();   // (si se recompila con el juego corriendo, Start no vuelve a correr)
         if (!NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, camino) || camino.status == NavMeshPathStatus.PathInvalid) return false;
         var c = camino.corners;
         if (c.Length < 2) return false;

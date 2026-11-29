@@ -175,6 +175,7 @@ public class Siete : MonoBehaviour
     void PintarEmision(Renderer r, Color c)
     {
         if (r == null) return;
+        if (mpb == null) mpb = new MaterialPropertyBlock();
         r.GetPropertyBlock(mpb); mpb.SetColor(idEmision, c); r.SetPropertyBlock(mpb);
     }
 
@@ -182,6 +183,7 @@ public class Siete : MonoBehaviour
     {
         if (r == null) return;
         // solo el material 0 (el vidrio del foco); el 1 es el aro de latón y se queda igual
+        if (mpb == null) mpb = new MaterialPropertyBlock();
         r.GetPropertyBlock(mpb, 0); mpb.SetColor(idBase, c); mpb.SetColor(idEmision, c * brillo); r.SetPropertyBlock(mpb, 0);
     }
 }
