@@ -58,6 +58,7 @@ public class ElfoController : MonoBehaviour
         if (camara != null) adelante = Vector3.ProjectOnPlane(camara.forward, Vector3.up).normalized;
         Vector3 derecha = Vector3.Cross(Vector3.up, adelante);
         Vector3 direccion = adelante * input.y + derecha * input.x;
+        if (guiado) direccion = dirGuiada;      // cinemática: el director lo lleva caminando
 
         // 2) Acelerar suavemente hacia la velocidad deseada.
         bool corre = ((Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) || Tactil.Correr) && input.sqrMagnitude > 0.01f;
@@ -161,6 +162,11 @@ public class ElfoController : MonoBehaviour
         velHorizontal = Vector3.zero;
         aturdidoHasta = Mathf.Max(aturdidoHasta, Time.time + segundos);
     }
+
+    // ------------------------------------------------------------------ v1.7: caminar en cinemáticas
+    bool guiado; Vector3 dirGuiada;
+    /// <summary>El director lo hace caminar en 'dir' (en el plano; magnitud 1 = caminar). Vector3.zero = se detiene.</summary>
+    public void Guiar(Vector3 dir) { guiado = dir.sqrMagnitude > 0.0001f; dirGuiada = Vector3.ProjectOnPlane(dir, Vector3.up); }
 
     /// <summary>Teletransporta al elfo (CharacterController necesita apagarse para mover transform).</summary>
     public void Teletransportar(Vector3 pos, Quaternion rot)

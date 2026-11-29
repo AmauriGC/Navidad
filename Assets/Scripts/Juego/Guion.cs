@@ -29,6 +29,29 @@ public static class Guion
         Linea.N("Tilo fue a la bodega por su chocolate caliente..."),
     };
 
+    // v1.7: la MISMA intro, partida en escenas (cada una se ve en pantalla; Linea.S = subtítulo abajo)
+    public static readonly Linea[] IntroPolo =
+    {
+        Linea.N("<size=34><color=#9fb4ff>Polo Norte</color></size>\n24 de diciembre · 11:47 p.m."),
+    };
+    public static readonly Linea[] IntroPueblo =
+    {
+        Linea.S("Todos los elfos se fueron a dormir temprano.\nMañana es el gran día."),
+    };
+    public static readonly Linea[] IntroTilo =
+    {
+        Linea.S("Todos...\nmenos <color=#ffd166>Tilo</color>, el elfo del turno de noche."),
+        Linea.S("Su tarea era sencilla:\ncuidar el <color=#7dffa1>Gran Árbol</color> hasta que Santa regresara de su último vuelo de prueba."),
+    };
+    public static readonly Linea[] IntroRegla =
+    {
+        Linea.S("Y una sola regla en el tablero: <color=#ff9a8a>NO tocar la Máquina 7</color>."),
+    };
+    public static readonly Linea[] IntroChocolate =
+    {
+        Linea.S("Tilo salió un momento por su chocolate caliente..."),
+    };
+
     /// <summary>Texto grande de la cinemática del chispazo (sin Tilo).</summary>
     public const string Zaap = "¡ZAAAP!";
 

@@ -15,7 +15,7 @@ using Unity.Cinemachine;
 /// suave (blend) desde la cámara del jugador hacia ella, y al bajarla regresa sola.
 /// Todo el flujo está hecho con CORRUTINAS: funciones que pueden "esperar" (yield) sin congelar el juego.
 /// </summary>
-public class DirectorJuego : MonoBehaviour
+public partial class DirectorJuego : MonoBehaviour
 {
     [Header("Referencias")]
     public CinemachineCamera camCinematica;
@@ -402,16 +402,16 @@ public class DirectorJuego : MonoBehaviour
     IEnumerator Intro()
     {
         Juego.Estado = Juego.Modo.Cinematica;
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.8f) { grupoTitulo.alpha = 1f - t; yield return null; }
+        // el título se desvanece DESDE donde esté (después de elegir elfo ya está en 0: antes se ponía en 1 de golpe
+        // y se veía el menú del inicio un instante)
+        float a0 = grupoTitulo.alpha;
+        for (float t = 0f; t < 1f && a0 > 0.01f; t += Time.deltaTime / 0.8f) { grupoTitulo.alpha = a0 * (1f - t); yield return null; }
         grupoTitulo.alpha = 0f;
-        yield return UIHistoria.Esperar(Guion.Intro);
-        yield return IntroZaap();       // historia 1.5: Siete se enciende sola y despierta al lote 24
-        // vista del taller con el árbol desarmado
-        UIFundido.Negro(1f);
-        Tomar(tomaIntro, arbol.transform, true);
-        yield return null;
-        StartCoroutine(UIFundido.A(0f, 1.2f));
-        yield return MoverCamara(tomaIntro.position, tomaIntro.position + tomaIntro.forward * 2f + Vector3.up * 0.5f, arbol.transform.position + Vector3.up, 4f, false);
+        // v1.7: intro animada (pueblo, Tilo, Siete, chocolate, ZAAP, cascanueces tumban el árbol, se cae la taza)
+        yield return IntroAnimada();
+        // vista del taller con el árbol desarmado (la cámara sube desde la taza tirada)
+        Vector3 desdeTaza = camCinematica.transform.position;
+        StartCoroutine(MoverCamara(desdeTaza, tomaIntro.position + tomaIntro.forward * 2f + Vector3.up * 0.5f, arbol.transform.position + Vector3.up, 3f, true));
         yield return UIHistoria.Esperar(Guion.IntroTaller);
         SoltarCamara();
         yield return new WaitForSeconds(0.8f);
@@ -515,29 +515,21 @@ public class DirectorJuego : MonoBehaviour
         yield return MoverCamara(new Vector3(3f, 3.2f, -3.5f), PosCajaLote + new Vector3(0.3f, 0.9f, 2.2f), PosCajaLote, 0.8f, true);
         GestorAudio.Efecto3D("instalar", PosCajaLote, 1f);
         TemblorCamara.Sacudir(0.2f);
-        // tres pares de ojos rojos en la oscuridad de la caja, uno por uno (clac, clac, clac)
+        // los tres cascanueces CHIQUITOS que esperan dentro de la caja (los metió ahí MeterCascanuecesEnCaja)
+        // abren los ojos uno por uno (clac, clac, clac)
         var ojos = new List<GameObject>();
-        Material rojo = null; var foco = GameObject.Find("Siete_Foco_1"); if (foco) rojo = foco.GetComponent<Renderer>().sharedMaterial;
-        for (int i = 0; i < 3; i++)
+        int i = 0;
+        foreach (var c in cascanueces)
         {
+            if (c == null) continue;
             yield return new WaitForSeconds(0.45f);
-            for (int lado = -1; lado <= 1; lado += 2)
-            {
-                var o = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(o.GetComponent<Collider>());
-                o.transform.position = PosCajaLote + new Vector3(-0.32f + i * 0.32f + lado * 0.035f, 0.05f + (i % 2) * 0.06f, 0.08f);
-                o.transform.localScale = Vector3.one * 0.035f;
-                var r = o.GetComponent<Renderer>(); if (rojo) r.sharedMaterial = rojo; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                // rojo puro y no muy fuerte: con más emisión el ACES + Bloom los vuelve blancos
-                var mpb = new MaterialPropertyBlock();
-                mpb.SetColor("baseColorFactor", new Color(1f, 0.05f, 0.03f)); mpb.SetColor("_BaseColor", new Color(1f, 0.05f, 0.03f));
-                mpb.SetColor("emissiveFactor", new Color(1f, 0.04f, 0.02f) * 1.6f); mpb.SetColor("_EmissionColor", new Color(1f, 0.04f, 0.02f) * 1.6f);
-                r.SetPropertyBlock(mpb);
-                ojos.Add(o);
-            }
-            // luz chiquita: solo un brillo rojo alrededor de cada par (antes llenaba toda la caja de rojo)
-            var l = new GameObject("OjosLuz").AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, 0.1f, 0.05f); l.range = 0.35f; l.intensity = 0.5f;
-            l.transform.position = PosCajaLote + new Vector3(-0.32f + i * 0.32f, 0.08f, 0.18f); ojos.Add(l.gameObject);
+            var anim = c.GetComponentInChildren<CascanuecesAnimador>();
+            if (anim) anim.ojosForzados = 1f;
+            // luz chiquita: solo un brillo rojo alrededor de su cara
+            var l = new GameObject("OjosLuz").AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, 0.1f, 0.05f); l.range = 0.45f; l.intensity = 0.6f;
+            l.transform.position = c.transform.position + Vector3.up * 0.5f + Vector3.forward * 0.15f; ojos.Add(l.gameObject);
             GestorAudio.Efecto3D("clac", PosCajaLote, 1f);
+            i++;
         }
         GestorAudio.Efecto("cuerda", 0.8f, 0f);                   // tres llaves de cuerda empiezan a girar
         yield return new WaitForSeconds(1.4f);
@@ -548,8 +540,9 @@ public class DirectorJuego : MonoBehaviour
     void MoverCamaraFija(Vector3 pos, Vector3 mira)
     {
         seguirTrineo = false;   // si no, MirarTrineo sigue girando la cámara hacia el cielo
+        tomaCamara++;           // detiene cualquier paneo que siguiera corriendo
         camCinematica.transform.position = pos; camCinematica.transform.LookAt(mira);
-        camCinematica.Priority.Value = 100; camCinematica.PreviousStateIsValid = false;
+        camCinematica.Priority.Value = 100; Cortar();
     }
 
     /// <summary>Final: la luz del árbol viaja a Siete por los cables y Siete regresa una descarga DORADA (la buena).</summary>
@@ -670,8 +663,31 @@ public class DirectorJuego : MonoBehaviour
         float alto = c.transform.localScale.y;
         Vector3 cara = c.transform.position + Vector3.up * 1.4f * alto;
         Vector3 cam = cara + c.transform.forward * 2.8f * alto - Vector3.up * 0.2f;
-        // miramos un poco ARRIBA de la cara para que quede en la parte baja de la pantalla (el banner va arriba)
-        yield return MoverCamara(cam + c.transform.right * 1.2f, cam, cara + Vector3.up * 0.55f * alto, 1.5f, false);
+        var descarga = DescargaMaquina.Instancia;
+        if (c.EsperandoChispa && descarga != null && !MaquinaRota.Reparada)   // con Siete curada ya no hay rayos
+        {
+            // v1.7: ¡ZAP! Plano abierto de 3/4 (se ve el techo): el rayo de Siete baja y le cae en la llave de la espalda
+            Vector3 lado = (c.transform.forward + c.transform.right * 0.8f).normalized;
+            Vector3 cuerpo = c.transform.position + Vector3.up * 1.05f * alto;          // centro del cuerpo: se ve entero
+            Vector3 abierto = cuerpo + lado * 3.6f * alto + Vector3.up * 0.35f;
+            StartCoroutine(MoverCamara(abierto + c.transform.right * 0.8f, abierto, cuerpo + Vector3.up * 0.35f, 1.6f, false));
+            yield return new WaitForSeconds(0.5f);
+            if (Siete.Instancia != null) GestorAudio.Efecto("voz_siete2", 0.5f, 0f);
+            GestorAudio.Efecto("descarga", 0.9f, 0.05f);
+            yield return descarga.RayoACascanueces(c, descarga.colorRayo, 0.9f);
+            c.Chispazo();
+            TemblorCamara.Sacudir(0.3f);
+            UIFundido.Destello(new Color(0.6f, 0.9f, 1f, 0.3f));
+            yield return new WaitForSeconds(1.1f);        // brinco + ojos que se prenden + llave girando
+            // y ahora el acercamiento a la cara de siempre
+            yield return MoverCamara(abierto, cam, cara + Vector3.up * 0.55f * alto, 1.0f, true);
+        }
+        else
+        {
+            c.Chispazo();   // (por si acaso: nunca presentarlo "apagado")
+            // miramos un poco ARRIBA de la cara para que quede en la parte baja de la pantalla (el banner va arriba)
+            yield return MoverCamara(cam + c.transform.right * 1.2f, cam, cara + Vector3.up * 0.55f * alto, 1.5f, false);
+        }
         UIFundido.Destello(new Color(0.6f, 0f, 0f, 0.35f));
         yield return UIBanner.Esperar(c.nombre.ToUpper(), "¡ha despertado!", "", 2.6f, new Color(1f, 0.3f, 0.25f));
         if (indice < Guion.Despertar.Length) yield return UIHistoria.Esperar(Guion.Despertar[indice]);
@@ -929,13 +945,31 @@ public class DirectorJuego : MonoBehaviour
         if (mira != null) camCinematica.transform.LookAt(mira.position + Vector3.up * 0.5f);
         else camCinematica.transform.rotation = pos.rotation;
         camCinematica.Priority.Value = 100;
-        if (corte) camCinematica.PreviousStateIsValid = false;
+        if (corte) Cortar();
     }
+
+    /// <summary>Corte SECO de cámara. PreviousStateIsValid solo reinicia a la cámara cinemática; el CinemachineBrain
+    /// seguía haciendo su mezcla de 1.4 s DESDE la cámara del elfo => al abrir el juego se veía la cámara salir
+    /// volando del taller, atravesar paredes y pasar por fuera del establo hasta la toma del título.
+    /// ResetState() olvida la cámara anterior: en el siguiente cuadro ya está en la toma nueva, sin mezcla.</summary>
+    void Cortar()
+    {
+        camCinematica.PreviousStateIsValid = false;
+        var cam = Camera.main;
+        var brain = cam != null ? cam.GetComponent<CinemachineBrain>() : null;
+        if (brain != null) brain.ResetState();
+    }
+
+    /// <summary>Cada movimiento de cámara nuevo (MoverCamara, MoverCamaraFija, SeguirElfo) sube este número y los
+    /// anteriores se detienen solos. Antes un paneo largo (10 s del pueblo) seguía corriendo por debajo y, si los
+    /// diálogos avanzaban rápido, regresaba la cámara al pueblo a media escena.</summary>
+    int tomaCamara;
 
     IEnumerator MoverCamara(Vector3 desde, Vector3 hasta, Vector3 mira, float dur, bool suave)
     {
+        int mia = ++tomaCamara;
         camCinematica.Priority.Value = 100;
-        for (float t = 0f; t < 1f; t += Time.deltaTime / dur)
+        for (float t = 0f; t < 1f && mia == tomaCamara; t += Time.deltaTime / dur)
         {
             float k = Mathf.SmoothStep(0f, 1f, t);
             camCinematica.transform.position = Vector3.Lerp(desde, hasta, k);

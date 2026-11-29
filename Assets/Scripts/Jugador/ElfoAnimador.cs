@@ -20,6 +20,7 @@ public class ElfoAnimador : MonoBehaviour
 
     [Header("Reposo")]
     public float respiracion = 0.015f;
+    [HideInInspector] public bool llevaTaza;   // v1.7: la intro (brazos al frente con el chocolate)
 
     Transform piernaL, piernaR, brazoL, brazoR, cuerpo, cabeza, gorro;
     Quaternion rPiernaL, rPiernaR, rBrazoL, rBrazoR, rCabeza, rGorro;
@@ -57,7 +58,7 @@ public class ElfoAnimador : MonoBehaviour
 
         bool enAire = controlador && !controlador.EnSuelo;
         aire = Mathf.Lerp(aire, enAire ? 1f : 0f, 12f * Time.deltaTime);
-        bool lleva = inventario && inventario.TieneObjeto;
+        bool lleva = (inventario && inventario.TieneObjeto) || llevaTaza;
         cargar = Mathf.Lerp(cargar, lleva ? 1f : 0f, 10f * Time.deltaTime);
 
         // --- Piernas: se balancean en sentidos opuestos; en el aire se abren un poco.

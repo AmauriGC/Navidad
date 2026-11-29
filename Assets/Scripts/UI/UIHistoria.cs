@@ -21,6 +21,8 @@ public class Linea
     public static Linea N(string t) { return new Linea { tipo = Tipo.Narracion, texto = t }; }
     public static Linea D(string q, string t) { return new Linea { tipo = Tipo.Dialogo, quien = q, texto = t }; }
     public static Linea Nota(string titulo, string t) { return new Linea { tipo = Tipo.Nota, quien = titulo, texto = t }; }
+    /// <summary>Subtítulo: narración en la caja de abajo (sin nombre), para contar algo mientras se ve la escena.</summary>
+    public static Linea S(string t) { return new Linea { tipo = Tipo.Dialogo, quien = "", texto = t }; }
 }
 
 /// <summary>
@@ -149,7 +151,7 @@ public class UIHistoria : MonoBehaviour
             float n = 0f;
             // VOZ al escribir: cada ~3 letras suena una "sílaba" corta (estilo Animal Crossing).
             // Santa = voz grave, el elfo = voz aguda, narración y notas = cajita musical suave.
-            string voz = l.tipo != Linea.Tipo.Dialogo ? "voz_narr" : (l.quien == "Santa" ? "voz_santa" : (l.quien == "Siete" ? "voz_siete" : "voz_elfo"));
+            string voz = l.tipo != Linea.Tipo.Dialogo || string.IsNullOrEmpty(l.quien) ? "voz_narr" : (l.quien == "Santa" ? "voz_santa" : (l.quien == "Siete" ? "voz_siete" : "voz_elfo"));
             int ultimaSilaba = -1; float siguienteVoz = 0f;
             while (n < l.texto.Length)
             {
