@@ -555,3 +555,6 @@ Maceta (establo) → 3 Ramas → 6 Esferas → Guirnalda (enredada en un reno; d
   StandaloneLinux64; PlayerPrefs del editor: Dificultad 3, ElfoSecreto 0. El log real del editor es `Logs/Editor.log`
   (no ~/.config/unity3d/Editor.log). execute_code regresa success=false al lanzar un build, pero el build sigue: esperar la línea
   "[Construir] <plataforma>: Succeeded" en el log.
+- Hotfix 1.7 (mismo release): las huellas de aserrín de la intro salían MORADAS en web/APK. LECCIÓN: `GameObject.CreatePrimitive`
+  trae el material por defecto, que NO viene en los builds URP (en el editor sí se ve) => siempre asignarle un material del
+  proyecto (aquí Taza_Blanco de Resources/Taza + color por MPB). APK reemplazado en el release v1.7 (--clobber) y web republicada.
