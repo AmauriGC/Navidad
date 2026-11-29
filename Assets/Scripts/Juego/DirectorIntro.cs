@@ -66,6 +66,7 @@ public partial class DirectorJuego
     // "Huellas pequeñitas... de madera" (Tilo lo dice en IntroTaller): al correr dejan huellas de aserrín
     // que se quedan en el piso toda la noche.
     Transform huellas;
+    Material matHuella;
 
     void Huella(Vector3 pos, Vector3 dir, bool izquierda)
     {
@@ -80,10 +81,20 @@ public partial class DirectorJuego
         h.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, Random.Range(-6f, 6f), 0f);
         h.transform.localScale = new Vector3(0.1f, 0.004f, 0.17f);
         var r = h.GetComponent<Renderer>();
+        // el material por defecto de CreatePrimitive no viene en los builds (salía MORADO en web/teléfono):
+        // se usa un material glTF de la taza (Resources) y el color aserrín va en el MaterialPropertyBlock
+        if (matHuella == null)
+        {
+            var taza = Resources.Load<GameObject>("Taza");
+            if (taza != null) foreach (var tr in taza.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in tr.sharedMaterials) if (m != null && m.name.StartsWith("Taza_Blanco")) matHuella = m;
+        }
+        if (matHuella != null) r.sharedMaterial = matHuella;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = true;
         var mpb = new MaterialPropertyBlock();
         Color aserrin = new Color(0.86f, 0.72f, 0.5f);
         mpb.SetColor("_BaseColor", aserrin); mpb.SetColor("baseColorFactor", aserrin); mpb.SetFloat("_Smoothness", 0.05f);
+        mpb.SetFloat("metallicFactor", 0f); mpb.SetFloat("roughnessFactor", 0.95f); mpb.SetColor("emissiveFactor", Color.black);
         r.SetPropertyBlock(mpb);
     }
 
